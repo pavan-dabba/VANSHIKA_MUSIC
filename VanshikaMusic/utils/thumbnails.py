@@ -1,60 +1,48 @@
 
-# -----------------------------------------------
-# VanshikaMusic - Custom Birthday Thumbnail
-# -----------------------------------------------
-
 import os
 import hashlib
 from PIL import Image, ImageDraw, ImageFont
 
 BASE_DIR = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "../../..")
+    os.path.join(os.path.dirname(__file__), "../..")
 )
 
 TEMPLATE = os.path.join(BASE_DIR, "birthday_thumbnail.png")
+CACHE_DIR = os.path.join(BASE_DIR, "cache")
 
-def _font(size):
-    fonts = [
-        os.path.join(BASE_DIR, "poppins-bold.ttf"),
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ]
-
-    for path in fonts:
-        if os.path.exists(path):
-            return ImageFont.truetype(path, size)
-
-    return ImageFont.load_default()
+FONT_PATH = os.path.join(
+    BASE_DIR, "VanshikaMusic", "assets", "font.ttf"
+)
 
 
 async def get_thumb(videoid: str, title: str = ""):
     if not os.path.isfile(TEMPLATE):
-        return getattr(
-            __import__("config"),
-            "YOUTUBE_IMG_URL",
-            None
+        raise FileNotFoundError(
+            f"Birthday thumbnail not found: {TEMPLATE}"
         )
 
-    os.makedirs("cache", exist_ok=True)
+    os.makedirs(CACHE_DIR, exist_ok=True)
 
-    title = str(title or videoid or "Now Playing").strip()
-    title = " ".join(title.split())
+    title = " ".join(str(title or "Now Playing").split())
 
     image = Image.open(TEMPLATE).convert("RGB")
     draw = ImageDraw.Draw(image)
 
     width, height = image.size
 
-    # Center of the existing bottom black box
+    # Song name position inside bottom black box
     center_x = int(width * 0.76)
     center_y = int(height * 0.945)
+    max_width = int(width * 0.32)
 
-    max_width = int(width * 0.34)
+    font_size = 38
 
-    font_size = int(height * 0.045)
-    font_size = max(18, font_size)
+    while font_size >= 14:
+        if os.path.isfile(FONT_PATH):
+            font = ImageFont.truetype(FONT_PATH, font_size)
+        else:
+            font = ImageFont.load_default()
 
-    while font_size > 14:
-        font = _font(font_size)
         bbox = draw.textbbox((0, 0), title, font=font)
         text_width = bbox[2] - bbox[0]
 
@@ -63,7 +51,13 @@ async def get_thumb(videoid: str, title: str = ""):
 
         font_size -= 1
 
-    # Draw song title without changing the template
+    # Shorten only if the title cannot fit
+    if text_width > max_width:
+        while title and text_width > max_width:
+            title = title[:-2].rstrip() + "…"
+            bbox = draw.textbbox((0, 0), title, font=font)
+            text_width = bbox[2] - bbox[0]
+
     draw.text(
         (center_x, center_y),
         title,
@@ -76,11 +70,10 @@ async def get_thumb(videoid: str, title: str = ""):
 
     key = hashlib.md5(
         f"{videoid}_{title}".encode()
-    ).hexdigest()[:12]
+    ).hexdigest()
 
     output = os.path.join(
-        "cache",
-        f"birthday_{key}.jpg"
+        CACHE_DIR, f"birthday_{key}.jpg"
     )
 
     image.save(output, "JPEG", quality=95)
