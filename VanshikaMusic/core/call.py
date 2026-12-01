@@ -573,16 +573,16 @@ async def _is_autoplay_enabled(chat_id: int, original_chat_id: int = None) -> bo
         return False
 
 
-async def _safe_gen_thumb(videoid: str) -> str:
+async def _safe_gen_thumb(videoid: str, title: str = "") -> str:
     try:
-        img = await gen_thumb(videoid)
-        if img and (
-            (isinstance(img, str) and img.startswith("http"))
-            or (isinstance(img, str) and os.path.exists(img))
-        ):
+        img = await gen_thumb(videoid, title)
+        if img and os.path.exists(img):
             return img
     except Exception as e:
-        LOGGER(__name__).warning(f"gen_thumb failed for {videoid}: {e}")
+        LOGGER(__name__).warning(
+            f"Custom thumbnail failed: {e}"
+        )
+
     return f"https://i.ytimg.com/vi/{videoid}/hqdefault.jpg"
 
 
