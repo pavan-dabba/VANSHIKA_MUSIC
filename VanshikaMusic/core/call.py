@@ -1294,7 +1294,7 @@ class Call(PyTgCalls):
                         pass
                     mystic = None
 
-                img = await _safe_gen_thumb(next_vid)
+                img = await _safe_gen_thumb(next_vid, next_title)
                 button = stream_markup(_, chat_id)
                 cap = _["stream_1"].format(
                     f"https://t.me/{app.username}?start=info_{next_vid}",
