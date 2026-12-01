@@ -1,96 +1,93 @@
+
 # -----------------------------------------------
-# 🔸 VanshikaMusic Project
-# 🔹 Developed & Maintained by: Ronak (https://github.com/Mysteriousbots)
-# 💬 Telegram: @Oyeronak (https://t.me/Oyeronak)
-# 📅 Copyright © 2026 – All Rights Reserved
-#
-# 📖 License:
-# This source code is open for educational and non-commercial use ONLY.
-# You are required to retain this credit in all copies or substantial portions of this file.
-# Commercial use, redistribution, or removal of this notice is strictly prohibited
-# without prior written permission from the author.
-#
-# ❤️ Made with dedication and love by @Oyeronak | Mysteriousbots
+# VanshikaMusic - Custom Birthday Thumbnail
 # -----------------------------------------------
 
 import os
-from io import BytesIO
+import hashlib
+from PIL import Image, ImageDraw, ImageFont
 
-import aiohttp
-from PIL import Image
-
-import config
-
-FALLBACK_THUMB = getattr(
-    config,
-    "YOUTUBE_IMG_URL",
-    getattr(config, "STREAM_IMG_URL", None),
+BASE_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "../../..")
 )
 
-_SOURCES = ("maxresdefault", "sddefault", "hqdefault", "mqdefault")
-_MIN_WIDTH = 300
-_BAR_LIMIT = 24
+TEMPLATE = os.path.join(BASE_DIR, "birthday_thumbnail.png")
+
+def _font(size):
+    fonts = [
+        os.path.join(BASE_DIR, "poppins-bold.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ]
+
+    for path in fonts:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+
+    return ImageFont.load_default()
 
 
-def _trim_bars(image: Image.Image):
+async def get_thumb(videoid: str, title: str = ""):
+    if not os.path.isfile(TEMPLATE):
+        return getattr(
+            __import__("config"),
+            "YOUTUBE_IMG_URL",
+            None
+        )
+
+    os.makedirs("cache", exist_ok=True)
+
+    title = str(title or videoid or "Now Playing").strip()
+    title = " ".join(title.split())
+
+    image = Image.open(TEMPLATE).convert("RGB")
+    draw = ImageDraw.Draw(image)
+
     width, height = image.size
-    bar = int(height * 0.125)
-    if bar < 1:
-        return image, False
-    top = image.crop((0, 0, width, bar)).convert("L").getextrema()[1]
-    bottom = image.crop((0, height - bar, width, height)).convert("L").getextrema()[1]
-    if top < _BAR_LIMIT and bottom < _BAR_LIMIT:
-        return image.crop((0, bar, width, height - bar)), True
-    return image, False
+
+    # Center of the existing bottom black box
+    center_x = int(width * 0.76)
+    center_y = int(height * 0.945)
+
+    max_width = int(width * 0.34)
+
+    font_size = int(height * 0.045)
+    font_size = max(18, font_size)
+
+    while font_size > 14:
+        font = _font(font_size)
+        bbox = draw.textbbox((0, 0), title, font=font)
+        text_width = bbox[2] - bbox[0]
+
+        if text_width <= max_width:
+            break
+
+        font_size -= 1
+
+    # Draw song title without changing the template
+    draw.text(
+        (center_x, center_y),
+        title,
+        font=font,
+        fill="white",
+        anchor="mm",
+        stroke_width=1,
+        stroke_fill="#ff4fa3"
+    )
+
+    key = hashlib.md5(
+        f"{videoid}_{title}".encode()
+    ).hexdigest()[:12]
+
+    output = os.path.join(
+        "cache",
+        f"birthday_{key}.jpg"
+    )
+
+    image.save(output, "JPEG", quality=95)
+
+    return output
 
 
-async def _fetch(session: aiohttp.ClientSession, videoid: str, name: str):
-    url = f"https://i.ytimg.com/vi/{videoid}/{name}.jpg"
-    try:
-        async with session.get(url) as resp:
-            if resp.status != 200:
-                return None
-            raw = await resp.read()
-    except Exception:
-        return None
-    try:
-        image = Image.open(BytesIO(raw))
-        image.load()
-    except Exception:
-        return None
-    if image.width < _MIN_WIDTH:
-        return None
-    return raw, image
-
-
-async def get_thumb(videoid: str):
-    if not videoid or str(videoid) in ("telegram", "soundcloud"):
-        return FALLBACK_THUMB
-
-    path = f"cache/{videoid}.jpg"
-    if os.path.isfile(path) and os.path.getsize(path) > 0:
-        return path
-
-    try:
-        os.makedirs("cache", exist_ok=True)
-        timeout = aiohttp.ClientTimeout(total=10)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            for name in _SOURCES:
-                got = await _fetch(session, videoid, name)
-                if not got:
-                    continue
-                raw, image = got
-                image, trimmed = _trim_bars(image)
-                if trimmed:
-                    image.convert("RGB").save(path, "JPEG", quality=95)
-                else:
-                    with open(path, "wb") as f:
-                        f.write(raw)
-                return path
-    except Exception:
-        pass
-    return FALLBACK_THUMB
-
-
-async def gen_thumb(videoid: str):
-    return await get_thumb(videoid)
+async def gen_thumb(videoid: str, title: str = ""):
+    return await get_thumb(videoid, title)
+    
