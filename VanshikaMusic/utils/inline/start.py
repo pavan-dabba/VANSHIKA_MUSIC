@@ -133,7 +133,7 @@ def private_panel(_):
             _btn(
                 text=_["S_B_7"],
                 emoji_id=_pick(_SOURCE_EMOJIS),
-                url=_source_url(),
+                url="https://graph.org/file/5bc646cb382bd4e312953-5edb9d4c92e0e91ffd.mp4",
                 style=auto_color(),
             ),
         ],
