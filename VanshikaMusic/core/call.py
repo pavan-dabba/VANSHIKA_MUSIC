@@ -1430,7 +1430,7 @@ class Call(PyTgCalls):
                         original_chat_id,
                         text=_["call_6"],
                     )
-                img = await _safe_gen_thumb(videoid)
+                img = await _safe_gen_thumb(videoid, title)
                 button = stream_markup(_, chat_id)
                 cap = _["stream_1"].format(
                     f"https://t.me/{app.username}?start=info_{videoid}",
@@ -1498,7 +1498,7 @@ class Call(PyTgCalls):
                     asyncio.create_task(
                         _cache_upload_bg(videoid, file_path, title, check[0]["dur"], video)
                     )
-                img = await _safe_gen_thumb(videoid)
+                img = await _safe_gen_thumb(videoid, title)
                 button = stream_markup(_, chat_id)
                 try:
                     await mystic.delete()
@@ -1598,7 +1598,7 @@ class Call(PyTgCalls):
                     db[chat_id][0]["mystic"] = run
                     db[chat_id][0]["markup"] = "tg"
                 else:
-                    img = await _safe_gen_thumb(videoid)
+                    img = await _safe_gen_thumb(videoid, title)
                     button = stream_markup(_, chat_id)
                     cap = _["stream_1"].format(
                         f"https://t.me/{app.username}?start=info_{videoid}",
